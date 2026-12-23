@@ -14,9 +14,24 @@ let s = null, draft = null, step = -1, open = false, binding = null, lastSent = 
 const pads = () => [...navigator.getGamepads()].filter(Boolean);
 const pad = () => pads().find((p) => p.id === (draft || s || {}).id) || null;
 
+// 分かっている機種の設定（軸の番号は0から）。G29 は 2026-12-24 に実機の値で確かめた
+const PRESETS = [{
+	name: 'G29', match: /Product: c24f/i,
+	make: (id) => ({ id, enabled: true, binds: {}, steer: { axis: 0, center: 0, left: -1, right: 1, gain: 2.5, curve: 1.2, assist: 0.2, dead: 0.05 }, gas: { axis: 2, rest: 1, full: -1 }, brake: { axis: 5, rest: 1, full: -0.4 } }),
+}];
+const preset = () => { for (const p of pads()) { const k = PRESETS.find((x) => x.match.test(p.id)); if (k) return { k, id: p.id }; } return null; };
+
+// つないだ直後、まだ触っていないペダルは 0（半分踏んだ値）に見える。一度でも値が変わるまでは、踏んでいないことにする
+const awake = {};
+function pedalOf(p, m) {
+	const v = p.axes[m.axis], key = p.id + m.axis;
+	if (!awake[key]) { if (v === 0 || v === undefined) return 0; awake[key] = true; }
+	return WheelMap.pedal(v, m);
+}
+
 function read(p) {
 	return {
-		steer: WheelMap.steer(p.axes[s.steer.axis], s.steer), gas: WheelMap.pedal(p.axes[s.gas.axis], s.gas), brake: WheelMap.pedal(p.axes[s.brake.axis], s.brake),
+		steer: WheelMap.steer(p.axes[s.steer.axis], s.steer), gas: pedalOf(p, s.gas), brake: pedalOf(p, s.brake),
 		buttons: Object.fromEntries(Object.entries(s.binds || {}).map(([k, i]) => [k, !!(p.buttons[i] && p.buttons[i].pressed)]).filter((x) => x[1])),
 	};
 }
@@ -39,6 +54,24 @@ function draw(extra) {
 		}));
 	}
 }
+
+// ゲームから見えている機器と、生の値。動かないときに、どこで止まっているかを見分けるため
+let known = '';
+function devices() {
+	if (!open) return;
+	const list = pads();
+	$('devs').textContent = list.length ? '見えている機器:\n' + list.map((p) => {
+		const on = p.buttons.map((b, i) => (b.pressed ? i + 1 : 0)).filter(Boolean);
+		return `・${p.id}\n　軸 ${p.axes.map((v, i) => `${i + 1}:${v.toFixed(2)}`).join('  ') || 'なし'}\n　押しているボタン ${on.join(', ') || 'なし'}`;
+	}).join('\n') : '見えている機器: なし（ハンコンのボタンを1つ押してください）';
+	const q = step === 0 ? preset() : null;
+	$('preset').style.display = q ? '' : 'none';
+	if (q) $('preset').textContent = `${q.k.name} の設定をそのまま使う`;
+	$('next').className = q ? '' : 'main';
+	const now = list.map((p) => `${p.id} axes=${p.axes.length} buttons=${p.buttons.length} mapping=${p.mapping || '-'}`).join(' | ') || 'none';
+	if (now !== known) { known = now; post('log', { text: `devices: ${now} / focus=${document.hasFocus()} visible=${document.visibilityState}` }); }
+}
+setInterval(devices, 150);
 
 function restart() { draft = { binds: {} }; step = 0; binding = null; draw(); }
 
@@ -77,6 +110,11 @@ function next() {
 function finish() { if (s) post('save', s); draft = null; step = -1; binding = null; open = false; $('box').style.display = 'none'; post('close'); }
 
 $('next').onclick = next;
+$('preset').onclick = () => {
+	const q = preset();
+	if (!q) return;
+	s = q.k.make(q.id); draft = null; step = -1; post('save', s); draw(`${q.k.name} の設定を入れました。`);
+};
 $('close').onclick = finish;
 $('redo').onclick = restart;
 $('toggle').onclick = () => { s.enabled = !s.enabled; draw(); };

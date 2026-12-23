@@ -4,11 +4,13 @@ FiveM でハンドルコントローラー（ハンコン）を使うための�
 
 [English](#english)
 
-> **試験版です。** 計算と通信の自動テストは通っていますが、実物のハンコンではまだ確かめていません。最初は「力の強さ」を20〜30%にして試してください。
+> **Logicool G29 で、ゲーム内の運転ができることを確かめました。** ほかの機種と、手ごたえを出す Windows アプリは、まだ実物で確かめていない試験版です。アプリは、最初は「力の強さ」を20〜30%にして試してください。
 
 ## できること
 
 - `/wheel` の画面の案内に沿ってハンドルとペダルを動かすだけで、軸と向きを見つけて設定します
+- G29 は、ボタン1つで設定が終わります
+- 見えている機器と、軸の値を画面に出すので、動かないときに原因が分かります
 - サイドブレーキ、クラクション、視点、ライト、[E] をハンコンのボタンに割り当てられます
 - 設定は遊ぶ人のPCに保存します。設定していない人の操作は変わりません
 - Windows アプリ「VVIL Wheel」を動かすと、曲がるときの重さ、滑ったときの軽さ、段差、衝突の手ごたえが出ます（使わなくても運転できます）
@@ -43,6 +45,7 @@ FiveM でハンドルコントローラー（ハンコン）を使うための�
 dotnet build app -c Release -o out      # .NET SDK 8。Linux でもビルドできます
 dotnet run --project tests/app          # 力の計算と通信
 node tests/wizard.js                    # 設定画面
+node tests/g29.js                       # G29 の設定
 lua5.4 tests/ffb.lua                    # 車の動きの計算
 ```
 
@@ -56,9 +59,10 @@ MIT。アプリの仕組みは [FiveM-SimRig-Bridge](https://github.com/xxtomppa
 
 A FiveM resource for driving with a racing wheel, plus a small Windows app that adds force feedback.
 
-> **Preview.** The automated tests pass, but this has not been tried on a real wheel yet. Start with the strength at 20-30%.
+> **Driving in game is confirmed with a Logitech G29.** Other wheels and the force feedback app are still a preview that has not been tried on real hardware. Start the app with the strength at 20-30%.
 
 - `/wheel` opens a setup screen that finds the axes as you move the wheel and pedals. Buttons can be bound to handbrake, horn, camera, lights and [E]
+- One-click setup for the G29, and a live view of the detected devices and axis values
 - Settings are stored on each player's PC. Players who do not set it up are not affected
 - The optional app, VVIL Wheel, gives cornering weight, lightness when sliding, bumps and impacts
 - No clutch or manual gears. The screens are in Japanese only
